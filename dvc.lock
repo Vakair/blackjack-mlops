@@ -1,0 +1,39 @@
+schema: '2.0'
+stages:
+  prepare:
+    cmd: python -m src.main data --shoe-step 50 --val-size 0.15 --test-size 0.15
+      --seed 42
+    deps:
+    - path: data/raw/blackjack_simulator.csv
+      hash: md5
+      md5: d8b396876cdefe7071db4cd4561656d0
+      size: 3894561259
+    - path: src/data.py
+      hash: md5
+      md5: c14bd3bc6b063a48dc6c41d6020d9749
+      size: 6339
+    - path: src/main.py
+      hash: md5
+      md5: 7b2f401947b3b3a70bb6dc0976af3a54
+      size: 1196
+    - path: src/utils.py
+      hash: md5
+      md5: 1b2629b92ad2dfa4f88bc5b8d7f1e9c3
+      size: 828
+    - path: src/validation.py
+      hash: md5
+      md5: 53591dcacb83721bca8aa87c8f141880
+      size: 1912
+    params:
+      params.yaml:
+        data:
+          shoe_step: 50
+          val_size: 0.15
+          test_size: 0.15
+          seed: 42
+    outs:
+    - path: data/processed
+      hash: md5
+      md5: 6293c981390bef291d6a2a65477d414d.dir
+      size: 5360059
+      nfiles: 3

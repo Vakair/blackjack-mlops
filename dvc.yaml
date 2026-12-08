@@ -1,0 +1,18 @@
+stages:
+  prepare:
+    cmd: >-
+      python -m src.main data
+      --shoe-step ${data.shoe_step}
+      --val-size ${data.val_size}
+      --test-size ${data.test_size}
+      --seed ${data.seed}
+    deps:
+      - data/raw/blackjack_simulator.csv
+      - src/data.py
+      - src/main.py
+      - src/utils.py
+      - src/validation.py
+    params:
+      - data
+    outs:
+      - data/processed
