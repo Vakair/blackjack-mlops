@@ -1,0 +1,39 @@
+#Virtual Environments
+.venv/
+venv/
+env/
+
+# Python Cache
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Data: NEVER commit to Git
+data/**
+!data/**/
+!data/**/*.dvc
+!data/**/.gitignore
+*.csv
+*.parquet
+*.zip
+
+#Secrets
+kaggle.json
+.env
+
+# MLflow, Models, DVC
+mlruns/
+mlartifacts/
+models/
+*.pkl
+*.joblib
+.dvc/cache
+.dvc/tmp
+
+# IDE and OS
+.vscode/
+.idea/
+.DS_Store
