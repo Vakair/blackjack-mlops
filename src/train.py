@@ -4,6 +4,7 @@ Run from the project root while an MLflow server is running:
     python -m src.main train --model lightgbm
 """
 
+import warnings
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
@@ -243,7 +244,11 @@ def train_model(
                 "eval_set": [(x_train, y_train), (x_val, y_val)],
                 "eval_names": ["train", "val"],
             }
-        model.fit(x_train, y_train, **fit_kwargs)
+        with warnings.catch_warnings():
+            # LightGBM 4.7 deprecates eval_set, but its replacement
+            # (eval_X/eval_y) cannot handle string labels yet, so we keep it.
+            warnings.filterwarnings("ignore", message=".*'eval_set' is deprecated")
+            model.fit(x_train, y_train, **fit_kwargs)
         log_learning_curve(model)
 
         val_pred = model.predict(x_val)
