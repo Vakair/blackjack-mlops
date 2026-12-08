@@ -27,6 +27,7 @@ kaggle.json
 # MLflow, Models, DVC
 mlruns/
 mlartifacts/
+mlflow.db
 models/
 *.pkl
 *.joblib
