@@ -162,12 +162,13 @@ def compute_metrics(
     return metrics
 
 
-def confusion_matrix_figure(y_true: pd.Series, y_pred: pd.Series) -> Figure:
+def confusion_matrix_figure(y_true: pd.Series, y_pred: pd.Series, title: str) -> Figure:
     """Draw a row-normalised confusion matrix (diagonal = per-action recall).
 
     Args:
         y_true: True actions.
         y_pred: Predicted actions.
+        title: Figure title.
 
     Returns:
         The confusion matrix figure.
@@ -184,7 +185,7 @@ def confusion_matrix_figure(y_true: pd.Series, y_pred: pd.Series) -> Figure:
         colorbar=False,
         ax=ax,
     )
-    ax.set_title("Validation confusion matrix (row-normalised)")
+    ax.set_title(title)
     return fig
 
 
@@ -202,6 +203,39 @@ def log_learning_curve(model: ClassifierMixin) -> None:
                 mlflow.log_metric(f"{split}_{metric}", value, step=step)
 
 
+def evaluate_on_test(
+    model: ClassifierMixin, data_dir: Path, features: list[str]
+) -> dict[str, float]:
+    """Evaluate the final model once on the held-out test set.
+
+    Besides the ML metrics it computes the business view: the model can only be
+    judged in money where it chose the same action as basic strategy, because
+    the outcome of any other action is not in the data.
+
+    Args:
+        model: The fitted final model.
+        data_dir: Directory of the processed Parquet files.
+        features: Feature columns the model was trained on.
+
+    Returns:
+        Test metric name to value mapping (also logged to MLflow).
+    """
+    test = pd.read_parquet(data_dir / "test.parquet")
+    y_test = test[TARGET].astype(str)
+    test_pred = model.predict(test[features].astype(int))
+    metrics = compute_metrics(y_test, test_pred, "test")
+    agrees = test_pred == y_test
+    metrics["test_avg_win_basic_strategy"] = float(test["win"].mean())
+    metrics["test_avg_win_where_model_agrees"] = float(test.loc[agrees, "win"].mean())
+    metrics["test_share_outcome_unknown"] = float((~agrees).mean())
+    mlflow.log_metrics(metrics)
+    mlflow.log_figure(
+        confusion_matrix_figure(y_test, test_pred, "Test (row-normalised)"),
+        "confusion_matrix_test.png",
+    )
+    return metrics
+
+
 def train_model(
     config: TrainConfig,
     data_dir: Path,
@@ -209,6 +243,7 @@ def train_model(
     experiment_name: str,
     run_name: str | None,
     output_dir: Path,
+    evaluate_test: bool = False,
 ) -> None:
     """Train one model and log parameters, metrics and artifacts to MLflow.
 
@@ -219,6 +254,8 @@ def train_model(
         experiment_name: MLflow experiment name.
         run_name: Optional MLflow run name.
         output_dir: Directory where the fitted model is saved.
+        evaluate_test: Also evaluate on the test set. Use it only once, for the
+            final model, so that model selection never sees the test data.
     """
     set_seed(config.seed)
     features = FEATURE_SETS[config.feature_set]
@@ -256,7 +293,8 @@ def train_model(
         val_metrics = compute_metrics(y_val, val_pred, "val")
         mlflow.log_metrics(val_metrics)
         mlflow.log_figure(
-            confusion_matrix_figure(y_val, val_pred), "confusion_matrix_val.png"
+            confusion_matrix_figure(y_val, val_pred, "Validation (row-normalised)"),
+            "confusion_matrix_val.png",
         )
         report = classification_report(y_val, val_pred, labels=ACTIONS, zero_division=0)
         mlflow.log_text(report, "classification_report_val.txt")
@@ -269,3 +307,11 @@ def train_model(
             f"val accuracy={val_metrics['val_accuracy']:.4f}, "
             f"val macro F1={val_metrics['val_macro_f1']:.4f}"
         )
+        if evaluate_test:
+            mlflow.set_tag("final_model", "true")
+            test_metrics = evaluate_on_test(model, data_dir, features)
+            logger.info(
+                f"TEST accuracy={test_metrics['test_accuracy']:.4f}, "
+                f"macro F1={test_metrics['test_macro_f1']:.4f}, "
+                f"avg win={test_metrics['test_avg_win_where_model_agrees']:.4f}"
+            )

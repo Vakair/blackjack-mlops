@@ -57,6 +57,9 @@ def train(
     ),
     run_name: str | None = typer.Option(None, help="MLflow run name."),
     output_dir: Path = typer.Option(Path("models"), help="Where to save the model."),
+    evaluate_test: bool = typer.Option(
+        False, help="Also evaluate on the test set (final model only)."
+    ),
 ) -> None:
     """Train a model and track the run in MLflow."""
     config = TrainConfig(
@@ -69,7 +72,15 @@ def train(
         class_weight=class_weight,
         seed=seed,
     )
-    train_model(config, data_dir, tracking_uri, experiment_name, run_name, output_dir)
+    train_model(
+        config,
+        data_dir,
+        tracking_uri,
+        experiment_name,
+        run_name,
+        output_dir,
+        evaluate_test,
+    )
 
 
 if __name__ == "__main__":

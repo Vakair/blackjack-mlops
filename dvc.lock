@@ -14,12 +14,12 @@ stages:
       size: 6339
     - path: src/main.py
       hash: md5
-      md5: 7b2f401947b3b3a70bb6dc0976af3a54
-      size: 1196
+      md5: 056293290838c30c0f49bf5b012a792b
+      size: 3042
     - path: src/utils.py
       hash: md5
-      md5: 1b2629b92ad2dfa4f88bc5b8d7f1e9c3
-      size: 828
+      md5: 1245c222b8e48a79830b954fc7827386
+      size: 2533
     - path: src/validation.py
       hash: md5
       md5: 53591dcacb83721bca8aa87c8f141880
