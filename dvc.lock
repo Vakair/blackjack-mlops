@@ -1,7 +1,7 @@
 schema: '2.0'
 stages:
   prepare:
-    cmd: python -m src.main data --shoe-step 50 --val-size 0.15 --test-size 0.15
+    cmd: python -m src.main data --shoe-step 25 --val-size 0.15 --test-size 0.15
       --seed 42
     deps:
     - path: data/raw/blackjack_simulator.csv
@@ -27,13 +27,13 @@ stages:
     params:
       params.yaml:
         data:
-          shoe_step: 50
+          shoe_step: 25
           val_size: 0.15
           test_size: 0.15
           seed: 42
     outs:
     - path: data/processed
       hash: md5
-      md5: 6293c981390bef291d6a2a65477d414d.dir
-      size: 5360059
+      md5: e4c03f57f00edfc21fbd9edfcea39b6a.dir
+      size: 10682046
       nfiles: 3

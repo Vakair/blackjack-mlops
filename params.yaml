@@ -1,5 +1,6 @@
 data:
-  shoe_step: 50 # keep every 50th shoe (~2% of the data, ~1M rows)
+  #shoe_step: 50 # keep every 50th shoe (~2% of the data, ~1M rows)
+  shoe_step: 25 # keep every 25th shoe (~4% of the data, ~2M rows)
   val_size: 0.15
   test_size: 0.15
   seed: 42
