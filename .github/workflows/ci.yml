@@ -1,0 +1,30 @@
+name: CI
+
+# Runs on every push (any branch) and on pull requests.
+on:
+  push:
+  pull_request:
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python (version from .python-version)
+        uses: actions/setup-python@v5
+        with:
+          python-version-file: ".python-version"
+          cache: pip
+
+      - name: Install pinned dependencies
+        run: pip install -r requirements.txt
+
+      - name: Lint and format check (Ruff)
+        run: |
+          ruff check src tests
+          ruff format --check src tests
+
+      - name: Run tests (pytest)
+        run: pytest -v

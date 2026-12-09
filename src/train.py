@@ -203,6 +203,48 @@ def log_learning_curve(model: ClassifierMixin) -> None:
                 mlflow.log_metric(f"{split}_{metric}", value, step=step)
 
 
+def error_analysis(
+    x_train: pd.DataFrame,
+    x_val: pd.DataFrame,
+    y_val: pd.Series,
+    val_pred: pd.Series,
+    top_n: int = 20,
+) -> pd.DataFrame:
+    """Summarise the most frequent misclassified situations on the validation set.
+
+    A situation is the two initial cards (order ignored) and the dealer's up
+    card. The number of training examples per situation helps to tell apart
+    rare situations (too little data or capacity) from contradictory labels.
+
+    Args:
+        x_train: Training features.
+        x_val: Validation features.
+        y_val: True validation actions.
+        val_pred: Predicted validation actions.
+        top_n: Number of situations to return.
+
+    Returns:
+        Situations with true/predicted action, error count and training count.
+    """
+    keys = ["low_card", "high_card", "dealer_up"]
+
+    def to_situation(x: pd.DataFrame) -> pd.DataFrame:
+        return pd.DataFrame(
+            {
+                "low_card": x[["card1", "card2"]].min(axis=1),
+                "high_card": x[["card1", "card2"]].max(axis=1),
+                "dealer_up": x["dealer_up"],
+            }
+        )
+
+    val = to_situation(x_val).assign(true=y_val.to_numpy(), pred=val_pred)
+    errors = val[val["true"] != val["pred"]]
+    summary = errors.value_counts().rename("errors").reset_index()
+    train_counts = to_situation(x_train).value_counts().rename("train_examples")
+    summary = summary.merge(train_counts.reset_index(), on=keys, how="left")
+    return summary.head(top_n)
+
+
 def evaluate_on_test(
     model: ClassifierMixin, data_dir: Path, features: list[str]
 ) -> dict[str, float]:
@@ -298,6 +340,10 @@ def train_model(
         )
         report = classification_report(y_val, val_pred, labels=ACTIONS, zero_division=0)
         mlflow.log_text(report, "classification_report_val.txt")
+        errors = error_analysis(x_train, x_val, y_val, val_pred)
+        mlflow.log_text(errors.to_string(index=False), "error_analysis_val.txt")
+        if not errors.empty:
+            logger.info(f"Most frequent validation errors:\n{errors.head(5)}")
 
         output_dir.mkdir(parents=True, exist_ok=True)
         model_path = output_dir / "model.joblib"
@@ -309,6 +355,9 @@ def train_model(
         )
         if evaluate_test:
             mlflow.set_tag("final_model", "true")
+            # Kept separately so that later experiments cannot overwrite it;
+            # the model behaviour tests check this file.
+            joblib.dump(model, output_dir / "final_model.joblib")
             test_metrics = evaluate_on_test(model, data_dir, features)
             logger.info(
                 f"TEST accuracy={test_metrics['test_accuracy']:.4f}, "

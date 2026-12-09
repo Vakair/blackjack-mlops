@@ -1,0 +1,26 @@
+# Every hook runs the tools pinned in requirements.txt (commit from the activated
+# .venv), so pre-commit and the CI always use the same Ruff and pytest versions.
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check
+        entry: ruff check --fix
+        language: system
+        types: [python]
+      - id: ruff-format
+        name: ruff format
+        entry: ruff format
+        language: system
+        types: [python]
+      - id: nbstripout
+        name: nbstripout
+        entry: nbstripout
+        language: system
+        files: \.ipynb$
+      - id: pytest
+        name: pytest
+        entry: pytest
+        language: system
+        pass_filenames: false
+        always_run: true

@@ -1,0 +1,11 @@
+[tool.ruff]
+line-length = 88
+target-version = "py313"  # stay compatible with older Pythons (e.g. the GPU cluster)
+extend-exclude = ["notebooks"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
